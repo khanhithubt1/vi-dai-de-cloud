@@ -624,7 +624,7 @@ function createAssistant({state,fetchImpl=gasFetch_,env=PropertiesService.getScr
   activeCloud=true;
   try{
    const model=env.GEMINI_MODEL.trim().replace(/^models\//,'');
-   if(!/^[a-zA-Z0-9_-]+$/.test(model))throw error('GEMINI_MODEL không hợp lệ.',503);
+   if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}$/.test(model))throw error('GEMINI_MODEL không hợp lệ.',503);
    const parts=content.map(item=>item.type==='input_text'?{text:item.text}:(()=>{const m=imageData(item.image_url);return {inlineData:{mimeType:'image/'+m.type,data:m.b64}};})());
    const payload={systemInstruction:{parts:[{text:instructions}]},contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:8192}};
    if(schema)Object.assign(payload.generationConfig,{responseMimeType:'application/json',responseJsonSchema:schema});

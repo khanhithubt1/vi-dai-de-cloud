@@ -28,6 +28,20 @@ state=rpc('debts','POST',{name:'Nợ',contact:'',kind:'borrow',principal:300000,
 state=rpc('recurring','POST',{name:'Cà phê',type:'expense',amount:20000,wallet:'cash',category:'cat4',start_date:'2026-12-17',period:'daily',auto:true,paused:false,note:''});assert.equal(state.recurring.length,1);
 assert.equal(rpc('recurring/run','POST').count,1);
 assert.equal(rpc('assistant/status').provider,'Gemini API');assert.ok(rpc('assistant/parse','POST',{text:'chi 45k ăn sáng tiền mặt',mode:'local'}).drafts.length);
+// Dotted stable model identifiers work; path separators must remain rejected.
+const checkModel=run(`(()=>{
+ const state=()=>({wallets:[{id:'cash',name:'Tiền mặt',type:'cash',archived:false}],categories:[{id:'food',name:'Ăn uống',type:'expense',archived:false}]});
+ let requested='';
+ const fetchImpl=(url,opts)=>{requested=url;return {ok:true,json:()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({drafts:[{type:'expense',amount:25000,wallet:'cash',destination:'',category:'food',date:'2026-12-17',note:'Cà phê',source_text:'25k'}],warnings:[]})}]}}]})};};
+ const request=model=>Assistant.createAssistant({state,fetchImpl,env:{GEMINI_API_KEY:'mock-test-key',GEMINI_MODEL:model}}).route('parse','POST',{mode:'cloud',consent:true,text:'chi 25k cà phê tiền mặt'});
+ const result=request('gemini-3.5-flash-lite');
+ let rejected=false;try{request('../other');}catch(e){rejected=e.status===503;}
+ return {amount:result.drafts[0].amount,requested,rejected};
+})()`);
+assert.equal(checkModel.amount,25000);
+assert.match(checkModel.requested,/gemini-3\.5-flash-lite:generateContent$/);
+assert.equal(checkModel.rejected,true);
+
 const csv={text:'date,amount,note,ref\n2026-12-17,-55000,Match,ABC',wallet:'cash',delimiter:',',format:'plain',mapping:{date:0,amount:1,description:2,reference:3}};
 assert.deepEqual(rpc('statements/parse','POST',csv),['date','amount','note','ref']);
 const preview=rpc('statements/preview','POST',csv);assert.equal(preview.rows[0].matches[0].id,'test1');
