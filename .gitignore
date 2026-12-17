@@ -1,0 +1,13 @@
+.env
+.env.*
+.clasp.json
+.clasprc.json
+.credentials*
+node_modules/
+__pycache__/
+*.sqlite
+*.sqlite-*
+*backup*.json
+data/
+backups/
+*.log

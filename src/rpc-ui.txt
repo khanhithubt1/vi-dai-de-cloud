@@ -1,0 +1,16 @@
+let chain=Promise.resolve();
+function api(path,method='GET',body){
+ const at=identity.workspace?.id||'',req={path,method,body:body??{},workspace:at,revision};
+ const op=chain.then(async()=>{
+  req.revision=revision;
+  if(typeof google==='undefined'||!google.script?.run)throw Error('Mở web app Apps Script đã triển khai.');
+  const r=await new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(()=>reject(Object.assign(Error('Không kết nối được Apps Script. Hãy làm mới.'),{offline:true}))).rpc(JSON.stringify(req)));
+  if(!r||!r.ok){if(r?.status===409)notify('Dữ liệu đã thay đổi trên thiết bị khác. Làm mới trước khi ghi.',true);throw Object.assign(Error(r?.error||'Không xử lý được yêu cầu.'),{status:r?.status||500});}
+  const state=r.result?.state||r.result;
+  if(path==='status'||path==='state'||(method!=='GET'&&Array.isArray(state?.transactions)))revision=r.revision;
+  if(['workspaces/switch','workspaces'].includes(path)&&method==='POST'){revision=r.revision;pendingProfile=r.result;}
+  return r.result;
+ });
+ chain=op.catch(()=>{});
+ return op;
+}
